@@ -13,7 +13,10 @@ func (c *Chain) Append(event Event) (string, error) {
 	if err := event.Validate(); err != nil {
 		return "", err
 	}
-	body, err := chainEventBody(event)
+	if event.Detail == nil {
+		event.Detail = map[string]any{}
+	}
+	body, err := json.Marshal(event)
 	if err != nil {
 		return "", fmt.Errorf("marshal audit event: %w", err)
 	}
@@ -27,10 +30,6 @@ func (c *Chain) Append(event Event) (string, error) {
 	hash := sha256.Sum256(payload)
 	c.previous = hex.EncodeToString(hash[:])
 	return c.previous, nil
-}
-
-func chainEventBody(event Event) ([]byte, error) {
-	return event.JSON()
 }
 
 func (c Chain) Head() string { return c.previous }
